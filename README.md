@@ -1,49 +1,74 @@
-A server app built using [Shelf](https://pub.dev/packages/shelf),
-configured to enable running with [Docker](https://www.docker.com/).
+# Portfolio API
 
-This sample code handles HTTP GET requests to `/` and `/echo/<message>`
+REST API serving portfolio data (profile, stats, projects, skills, experiences, education, contacts).
 
-# Running the sample
+- **Local/dev** — Dart [Shelf](https://pub.dev/packages/shelf) server with full CRUD (`bin/server.dart`)
+- **Production** — Node serverless functions in `api/` (read-only), deployable to Vercel
 
-## Running with the Dart SDK
+## Endpoints
 
-You can run the example with the [Dart SDK](https://dart.dev/get-dart)
-like this:
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/api` | Full portfolio dump |
+| GET | `/api/health` | Health check |
+| GET | `/api/profile` | Profile |
+| PUT | `/api/profile` | Replace profile (local only) |
+| GET/POST | `/api/{stats,projects,skills,experiences,education,contacts}` | List / create (local) |
+| GET/PUT/DELETE | `/api/{collection}/{id}` | Read / update / delete by id (local) |
+
+Icons are serialized as Material icon code points in hex (e.g. `"e871"` = dashboard).
+
+## Running locally (Dart, full CRUD)
 
 ```
 $ dart run bin/server.dart
 Server listening on port 8080
+
+$ curl http://localhost:8080/api/projects/1
 ```
 
-And then from a second terminal:
-```
-$ curl http://0.0.0.0:8080
-Hello, World!
-$ curl http://0.0.0.0:8080/echo/I_love_Dart
-I_love_Dart
-```
-
-## Running with Docker
-
-If you have [Docker Desktop](https://www.docker.com/get-started) installed, you
-can build and run with the `docker` command:
+Tests:
 
 ```
-$ docker build . -t myserver
-$ docker run -it -p 8080:8080 myserver
-Server listening on port 8080
+$ dart test
 ```
 
-And then from a second terminal:
+Print the seed data as JSON:
+
 ```
-$ curl http://0.0.0.0:8080
-Hello, World!
-$ curl http://0.0.0.0:8080/echo/I_love_Dart
-I_love_Dart
+$ dart run bin/portfolio_data.dart
 ```
 
-You should see the logging printed in the first terminal:
+## Deploying to Vercel (read-only)
+
+The `api/` folder is plain Node — no build step, no dependencies. From the repo root:
+
 ```
-2021-05-06T15:47:04.620417  0:00:00.000158 GET     [200] /
-2021-05-06T15:47:08.392928  0:00:00.001216 GET     [200] /echo/I_love_Dart
+$ npx vercel        # first time: link to your account, framework detection can stay "Other"
+$ npx vercel --prod
+```
+
+- `GET /api`, `/api/health`, `/api/profile`, `/api/<collection>`, `/api/<collection>/<id>` work in production
+- `POST/PUT/DELETE` return `405` (serverless instances are stateless — mutations only work on the local Dart server)
+
+### Updating the production data
+
+Edit the seed in `lib/src/models.dart` / `lib/src/project.dart`, then regenerate the JSON the Vercel functions serve:
+
+```
+$ dart run bin/portfolio_data.dart > api/data/portfolio.json
+$ npx vercel --prod
+```
+
+## Project layout
+
+```
+bin/server.dart          Dart Shelf server (local/dev, full CRUD)
+bin/portfolio_data.dart  Prints the full seed JSON
+lib/src/models.dart      Profile, Stat, PortfolioData (pure data)
+lib/src/project.dart     Project, Skill, Experience, Education, ContactItem
+lib/src/icondata.dart    IconData + Material Icons
+lib/src/store.dart       In-memory store, seeded from PortfolioData
+lib/src/routes.dart      Routes + all JSON (de)serialization
+api/                     Vercel serverless functions (read-only production API)
 ```

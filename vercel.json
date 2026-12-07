@@ -1,0 +1,10 @@
+{
+    "version": 2,
+    "buildCommand": "curl -fsSL https://dl-ssl.google.com/linux/linux_signing_key.pub | gpg --dearmor -o /usr/share/keyrings/dart.gpg && echo 'deb [signed-by=/usr/share/keyrings/dart.gpg] https://storage.googleapis.com/download.dartlang.org/linux/debian stable main' | tee /etc/apt/sources.list.d/dart_language.list > /dev/null && apt-get update && apt-get install -y dart && dart pub get && dart compile exe bin/server.dart -o bin/server",
+    "rewrites": [
+        {
+            "source": "/api/(.*)",
+            "destination": "/api/$1"
+        }
+    ]
+}
